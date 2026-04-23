@@ -3,19 +3,22 @@ from http import HTTPStatus
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from .forms import ProjectForm
 from .mixins import OwnerRequiredMixin
 from .models import Project, ProjectStatus
 
+
 PAGINATE_BY = 12
+
 ERROR_STATUS = "error"
 OK_STATUS = "ok"
+
 METHOD_NOT_ALLOWED_MESSAGE = "Метод не поддерживается"
 ACCESS_DENIED_MESSAGE = "Нет доступа"
 PROJECT_ALREADY_CLOSED_MESSAGE = "Проект уже закрыт"
+PROJECT_NOT_FOUND_MESSAGE = "Проект не найден"
 
 
 class ProjectListView(ListView):
@@ -92,7 +95,12 @@ def complete_project(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": PROJECT_NOT_FOUND_MESSAGE},
+            status=HTTPStatus.NOT_FOUND,
+        )
 
     if project.owner != request.user:
         return JsonResponse(
@@ -123,7 +131,12 @@ def toggle_favorite(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": PROJECT_NOT_FOUND_MESSAGE},
+            status=HTTPStatus.NOT_FOUND,
+        )
 
     if request.user.favorites.filter(pk=project.pk).exists():
         request.user.favorites.remove(project)
@@ -146,7 +159,12 @@ def toggle_participate(request, pk):
             status=HTTPStatus.METHOD_NOT_ALLOWED,
         )
 
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return JsonResponse(
+            {"status": ERROR_STATUS, "message": PROJECT_NOT_FOUND_MESSAGE},
+            status=HTTPStatus.NOT_FOUND,
+        )
 
     if project.participants.filter(pk=request.user.pk).exists():
         project.participants.remove(request.user)
